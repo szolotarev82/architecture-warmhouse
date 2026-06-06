@@ -1,0 +1,169 @@
+openapi: 3.1.0
+info:
+  title: Sensor Service — Sensors Controller API
+  version: 1.0.0
+
+
+servers:
+  - url: https://api.smarthome.example.com/v1
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Sensor:
+      type: object
+      required:
+        - name
+        - type
+        - location
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+        type:
+          type: string
+          enum: [motion, temperature, leak, smoke, humidity]
+        status:
+          type: string
+          enum: [active, inactive, maintenance]
+          default: active
+        location:
+          type: string
+
+paths:
+  /sensors:
+    get:
+      summary: Получить список датчиков
+      operationId: getSensors
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive, maintenance]
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [motion, temperature, leak, smoke, humidity]
+      responses:
+        '200':
+          description: Список датчиков
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sensor'
+
+    post:
+      summary: Создать новый датчик
+      operationId: createSensor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Sensor'
+      responses:
+        '201':
+          description: Датчик создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sensor'
+        '400':
+          description: Некорректные данные
+        '409':
+          description: Датчик уже существует
+
+  /sensors/{sensorId}:
+    get:
+      summary: Получить датчик по ID
+      operationId: getSensorById
+      parameters:
+        - name: sensorId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Датчик найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sensor'
+        '404':
+          description: Датчик не найден
+
+    put:
+      summary: Обновить датчик
+      operationId: updateSensor
+      parameters:
+        - name: sensorId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Sensor'
+      responses:
+        '200':
+          description: Датчик обновлён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sensor'
+        '404':
+          description: Датчик не найден
+
+    delete:
+      summary: Удалить датчик
+      operationId: deleteSensor
+      parameters:
+        - name: sensorId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Датчик удалён
+        '404':
+          description: Датчик не найден
+
+examples:
+  sensor_creation:
+    summary: Создание датчика
+    value:
+      name: "Датчик протечки ванная"
+      type: "leak"
+      location: "Ванная комната"
+
+  sensor_response:
+    summary: Ответ с данными датчика
+    value:
+      id: "123e4567-e89b-12d3-a456-426614174000"
+      name: "Датчик протечки ванная"
+      type: "leak"
+      status: "active"
+      location: "Ванная комната"

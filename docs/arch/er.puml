@@ -1,0 +1,51 @@
+@startuml ER_SensorService
+
+entity Sensor {
+  * id : UUID <<PK>>
+  * name : String
+  * type : String
+  * status : String
+  * location : String
+  * manufacturer : String
+  * model : String
+  * firmwareVersion : String
+  * macAddress : String <<UNIQUE>>
+  * ipAddress : String
+  * lastSeen : Timestamp
+  * createdAt : Timestamp
+  * updatedAt : Timestamp
+}
+
+entity SensorType {
+  * type : String <<PK>>
+  * description : String
+  * measurementUnit : String
+  * minValue : BigDecimal
+  * maxValue : BigDecimal
+}
+
+entity TelemetryData {
+  * id : UUID <<PK>>
+  * sensorId : UUID <<FK>>
+  * timestamp : Timestamp
+  * value : BigDecimal
+  * rawData : JSON
+  * quality : String
+}
+
+entity SensorCommand {
+  * id : UUID <<PK>>
+  * sensorId : UUID <<FK>>
+  * commandType : String
+  * parameters : JSON
+  * status : String
+  * sentAt : Timestamp
+  * executedAt : Timestamp
+  * response : String
+}
+
+Sensor ||--o{ SensorType : имеет тип
+Sensor ||--o{ TelemetryData : генерирует
+Sensor ||--o{ SensorCommand : получает команды
+
+@enduml

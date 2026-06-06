@@ -1,0 +1,83 @@
+@startuml C4-Component
+title C4 Component Diagram: Умный дом SaaS
+
+
+!include <c4/c4_component>
+
+Person(user, "Владелец дома", "Пользователь системы")
+
+
+Container_Boundary(web_app, "Веб‑приложение") {
+  Component(ui_dashboard, "UI: Панель управления", "React", "Отображение статуса устройств и данных")
+  Component(ui_automation, "UI: Сценарии автоматизации", "React", "Настройка правил и триггеров")
+  Component(ui_monitoring, "UI: Мониторинг", "React", "Просмотр данных с датчиков и видеопотока")
+}
+
+Component(api_gateway, "API Gateway", "Spring Cloud Gateway", "Маршрутизация запросов, аутентификация")
+
+
+Container_Boundary(auth_service, "Auth Service") {
+  Component(auth_controller, "Auth Controller", "Spring MVC", "Обрабатывает запросы аутентификации")
+  Component(token_manager, "Token Manager", "JWT", "Выдача и проверка токенов доступа")
+}
+
+Container_Boundary(user_service, "User Service") {
+  Component(user_controller, "User Controller", "Spring MVC", "API для управления пользователями")
+  Component(profile_manager, "Profile Manager", "Spring Service", "Управление профилями и настройками")
+  Component(device_linker, "Device Linker", "Spring Service", "Привязка устройств к учётным записям")
+}
+
+Container_Boundary(sensor_service, "Sensor Service") {
+  Component(sensor_controller, "Sensor Controller", "Spring MVC", "Приём данных от датчиков")
+  Component(telemetry_processor, "Telemetry Processor", "Spring Service", "Обработка и нормализация данных")
+  Component(command_sender, "Command Sender", "Spring Service", "Отправка команд управления датчикам")
+}
+
+Container_Boundary(automation_service, "Automation Engine") {
+  Component(rule_engine, "Rule Engine", "Drools", "Выполнение правил автоматизации")
+  Component(trigger_monitor, "Trigger Monitor", "Spring Service", "Отслеживание событий для запуска правил")
+  Component(action_executor, "Action Executor", "Spring Service", "Выполнение команд по правилам")
+}
+
+Container_Boundary(surveillance_service, "Surveillance Service") {
+  Component(stream_handler, "Stream Handler", "Go", "Приём и обработка видеопотока")
+  Component(motion_detector, "Motion Detector", "OpenCV", "Анализ видео на движение")
+  Component(recording_manager, "Recording Manager", "Go Service", "Управление записью видео")
+}
+
+Component(event_bus, "Event Bus", "Kafka/RabbitMQ", "Асинхронный обмен сообщениями")
+
+ComponentDb(db_auth, "База аутентификации", "PostgreSQL", "Хранит учётные данные и токены")
+ComponentDb(db_users, "База пользователей", "PostgreSQL", "Данные пользователей и устройств")
+ComponentDb(db_automation, "База данных автоматизации", "PostgreSQL", "Правила, триггеры, история")
+ComponentDb(db_telemetry, "База телеметрии", "TimescaleDB", "Временные ряды данных с датчиков")
+Component(file_storage, "Файловое хранилище", "MinIO", "Видеофайлы с камер")
+
+System_Ext(sensors, "Датчики", "Физические устройства в доме")
+System_Ext(cameras, "Камеры видеонаблюдения", "IP‑камеры с поддержкой RTSP/HLS")
+
+Rel(user, ui_dashboard, "Использует веб‑интерфейс")
+Rel(ui_dashboard, api_gateway, "Отправляет HTTP‑запросы")
+Rel(api_gateway, auth_controller, "Маршрутизирует запросы аутентификации")
+Rel(auth_controller, db_auth, "Проверяет учётные данные")
+Rel(token_manager, user, "Выдаёт JWT‑токен")
+
+Rel(api_gateway, user_controller, "Маршрутизирует запросы управления пользователями")
+Rel(user_controller, profile_manager, "Обрабатывает операции с профилями")
+Rel(profile_manager, db_users, "Читает/записывает данные пользователей")
+
+Rel(sensors, sensor_controller, "Передаёт данные телеметрии")
+Rel(telemetry_processor, db_telemetry, "Сохраняет данные с датчиков")
+Rel(sensor_controller, event_bus, "Публикует события от датчиков")
+
+Rel(trigger_monitor, event_bus, "Подписывается на события")
+Rel(rule_engine, trigger_monitor, "Определяет правила для событий")
+Rel(action_executor, command_sender, "Отправляет команды по правилам автоматизации")
+Rel(command_sender, sensors, "Передаёт команды управления")
+
+Rel(cameras, stream_handler, "Передаёт видеопоток")
+Rel(stream_handler, motion_detector, "Анализирует видео на движение")
+Rel(motion_detector, event_bus, "Публикует событие «Обнаружено движение»")
+Rel(recording_manager, file_storage, "Сохраняет видеофайлы")
+
+@enduml

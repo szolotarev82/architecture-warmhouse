@@ -1,0 +1,185 @@
+asyncapi: 2.6.0
+info:
+  title: Smart Home Event Bus
+  version: 1.0.0
+  description: |
+    Событийная шина для ключевых сервисов умного дома.
+
+servers:
+  kafka:
+    url: kafka-broker:9092
+    protocol: kafka
+    description: Основной Kafka‑брокер для событийной шины
+
+channels:
+  # Основные события от датчиков
+  sensor/telemetry:
+    description: Данные телеметрии от всех датчиков (температура, влажность, движение и т. д.)
+    subscribe:
+      summary: Подписка на данные телеметрии
+      message:
+        $ref: '#/components/messages/SensorTelemetryMessage'
+    publish:
+      summary: Публикация данных телеметрии (от Sensor Service)
+      message:
+        $ref: '#/components/messages/SensorTelemetryMessage'
+
+  # События автоматизации
+  automation/triggered:
+    description: Срабатывание правил автоматизации на основе событий
+    subscribe:
+      summary: Подписка на срабатывания автоматизации
+      message:
+        $ref: '#/components/messages/AutomationTriggeredMessage'
+    publish:
+      summary: Публикация срабатывания правила (от Automation Engine)
+      message:
+        $ref: '#/components/messages/AutomationTriggeredMessage'
+
+  # События видеонаблюдения
+  surveillance/motion:
+    description: Обнаружение движения камерами видеонаблюдения
+    subscribe:
+      summary: Подписка на события обнаружения движения
+      message:
+        $ref: '#/components/messages/MotionDetectedMessage'
+    publish:
+      summary: Публикация события обнаружения движения (от Surveillance Service)
+      message:
+        $ref: '#/components/messages/MotionDetectedMessage'
+
+components:
+  schemas:
+    SensorTelemetryEvent:
+      type: object
+      required:
+        - sensorId
+        - timestamp
+        - value
+      properties:
+        sensorId:
+          type: string
+          format: uuid
+          description: ID датчика
+        timestamp:
+          type: string
+          format: date-time
+          description: Время измерения
+        value:
+          type: number
+          description: Измеренное значение
+        unit:
+          type: string
+          enum: [°C, %RH, lux, mmHg, V, boolean]
+          description: Единица измерения
+        sensorType:
+          type: string
+          enum: [motion, temperature, leak, smoke, humidity]
+          description: Тип датчика
+
+    AutomationTriggeredEvent:
+      type: object
+      required:
+        - ruleId
+        - triggeredAt
+      properties:
+        ruleId:
+          type: string
+          format: uuid
+          description: ID правила автоматизации
+        triggeredAt:
+          type: string
+          format: date-time
+          description: Время срабатывания
+        triggerCondition:
+          type: object
+          description: Условие, вызвавшее срабатывание
+        actionToExecute:
+          type: object
+          description: Действие, которое будет выполнено
+
+    MotionDetectedEvent:
+      type: object
+      required:
+        - cameraId
+        - detectedAt
+      properties:
+        cameraId:
+          type: string
+          format: uuid
+          description: ID камеры
+        detectedAt:
+          type: string
+          format: date-time
+          description: Время обнаружения
+        zone:
+          type: string
+          description: Зона обнаружения движения
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Уверенность обнаружения (0–1)
+
+  messages:
+    SensorTelemetryMessage:
+      name: SensorTelemetryMessage
+      title: Сообщение телеметрии датчика
+      payload:
+        $ref: '#/components/schemas/SensorTelemetryEvent'
+      headers:
+        type: object
+        properties:
+          eventId:
+            type: string
+            format: uuid
+            description: Уникальный ID события
+          source:
+            type: string
+            description: Источник события (ID датчика)
+          version:
+            type: string
+            default: '1.0'
+            description: Версия схемы события
+
+    AutomationTriggeredMessage:
+      name: AutomationTriggeredMessage
+      title: Событие срабатывания автоматизации
+      payload:
+        $ref: '#/components/schemas/AutomationTriggeredEvent'
+      headers:
+        type: object
+        properties:
+          eventId:
+            type: string
+            format: uuid
+          source:
+            type: string
+          version:
+            type: string
+            default: '1.0'
+
+    MotionDetectedMessage:
+      name: MotionDetectedMessage
+      title: Событие обнаружения движения камерой
+      payload:
+        $ref: '#/components/schemas/MotionDetectedEvent'
+      headers:
+        type: object
+        properties:
+          eventId:
+            type: string
+            format: uuid
+          source:
+            type: string
+          version:
+            type: string
+            default: '1.0'
+
+tags:
+  - name: sensors
+    description: События, связанные с датчиками
+  - name: automation
+    description: События автоматизации
+  - name: surveillance
+    description: События видеонаблюдения
