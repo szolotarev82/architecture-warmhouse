@@ -1,0 +1,267 @@
+openapi: 3.1.0
+info:
+  title: Smart Home API Gateway
+  version: 1.0.0
+  description: |
+    Единый вход в систему умного дома. API Gateway агрегирует запросы
+    к микросервисам, выполняет аутентификацию, маршрутизацию и логирование.
+
+servers:
+  - url: https://api.smarthome.example.com
+    description: Production server
+  - url: https://dev-api.smarthome.example.com
+    description: Development server
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: string
+
+paths:
+  /auth/login:
+    post:
+      summary: Аутентификация пользователя (прокси к Auth Service)
+      operationId: gatewayLogin
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+                - password
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Успешная аутентификация
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  refreshToken:
+                    type: string
+        '401':
+          description: Неверные учётные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/refresh:
+    post:
+      summary: Обновление токена (прокси к Auth Service)
+      operationId: gatewayRefreshToken
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - refreshToken
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: Токен успешно обновлён
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+        '401':
+          description: Неверный refresh token
+
+  /users:
+    get:
+      summary: Получить список пользователей (прокси к User Service)
+      operationId: gatewayGetUsers
+      tags:
+        - Users
+      responses:
+        '200':
+          description: Список пользователей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+              type: string
+              format: uuid
+            username:
+              type: string
+            email:
+              type: string
+            role:
+              type: string
+    post:
+      summary: Создать нового пользователя (прокси к User Service)
+      operationId: gatewayCreateUser
+      tags:
+        - Users
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+                - email
+                - password
+              properties:
+                username:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+                role:
+                  type: string
+      responses:
+        '201':
+          description: Пользователь создан
+        '400':
+          description: Некорректные данные
+
+  /sensors:
+    get:
+      summary: Получить список датчиков (прокси к Sensor Service)
+      operationId: gatewayGetSensors
+      tags:
+        - Sensors
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [online, offline, maintenance]
+      responses:
+        '200':
+          description: Список датчиков
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            type:
+              type: string
+              enum: [motion, temperature, leak, smoke, humidity]
+            status:
+              type: string
+            location:
+              type: string
+
+  /automation/rules:
+    get:
+      summary: Получить правила автоматизации (прокси к Automation Service)
+      operationId: gatewayGetAutomationRules
+      tags:
+        - Automation
+      responses:
+        '200':
+          description: Список правил автоматизации
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            condition:
+              type: object
+            action:
+              type: object
+            enabled:
+              type: boolean
+
+  /surveillance/cameras:
+    get:
+      summary: Получить список камер (прокси к Surveillance Service)
+      operationId: gatewayGetCameras
+      tags:
+        - Surveillance
+      responses:
+        '200':
+          description: Список камер видеонаблюдения
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            location:
+              type: string
+            status:
+              type: string
+              enum: [online, offline, recording]
+            streamUrl:
+              type: string
+              format: uri
+            resolution:
+              type: string
+
+tags:
+  - name: Authentication
+    description: Операции аутентификации и управления токенами
+  - name: Users
+    description: Управление пользователями системы
+  - name: Sensors
+    description: Работа с датчиками умного дома
+  - name: Automation
+    description: Правила автоматизации
+  - name: Surveillance
+    description: Видеонаблюдение и камеры

@@ -1,0 +1,157 @@
+openapi: 3.1.0
+info:
+  title: Automation Service API
+  version: 1.0.0
+  description: API для управления правилами автоматизации
+
+servers:
+  - url: https://automation.smarthome.example.com
+
+security:
+  - bearerAuth: []
+
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    AutomationRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        condition:
+          type: object
+          description: Условие срабатывания (например, температура > 30°C)
+        action:
+          type: object
+          description: Действие при срабатывании (включить кондиционер и т. д.)
+        enabled:
+          type: boolean
+          description: Активно ли правило
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateRuleRequest:
+      type: object
+      required:
+        - name
+        - condition
+        - action
+      properties:
+        name:
+          type: string
+          description: Название правила
+        condition:
+          type: object
+          description: JSON‑описание условия срабатывания
+        action:
+          type: object
+          description: JSON‑описание действия
+        enabled:
+          type: boolean
+          default: true
+
+paths:
+  /automation/rules:
+    get:
+      summary: Получить список правил автоматизации
+      operationId: getAutomationRules
+      tags:
+        - Automation
+      responses:
+        '200':
+          description: Список правил
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AutomationRule'
+    post:
+      summary: Создать новое правило автоматизации
+      operationId: createAutomationRule
+      tags:
+        - Automation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRuleRequest'
+      responses:
+        '201':
+          description: Правило создано
+        '400':
+          description: Некорректные данные правила
+  /automation/rules/{ruleId}:
+    get:
+      summary: Получить правило по ID
+      operationId: getRuleById
+      tags:
+        - Automation
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Правило найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationRule'
+        '404':
+          description: Правило не найдено
+    put:
+      summary: Обновить правило автоматизации
+      operationId: updateAutomationRule
+      tags:
+        - Automation
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRuleRequest'
+      responses:
+        '200':
+          description: Правило обновлено
+        '404':
+          description: Правило не найдено
+    delete:
+      summary: Удалить правило автоматизации
+      operationId: deleteAutomationRule
+      tags:
+        - Automation
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Правило удалено
+        '404':
+          description: Правило не найдено

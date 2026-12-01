@@ -1,0 +1,57 @@
+@startuml C4-Containers
+title C4 Container Diagram: Умный дом SaaS
+
+
+!include <c4/c4_container>
+
+
+Person(user, "Владелец дома", "Пользователь системы: управляет устройствами, настраивает сценарии, просматривает данные с датчиков и камер")
+
+System_Ext(sensors, "Датчики", "Различные типы: движения, температуры, протечки, дыма и т. д.", "Физические устройства в доме")
+System_Ext(cameras, "Камеры видеонаблюдения", "IP‑камеры с поддержкой RTSP/HLS", "Физические устройства в доме")
+
+Container(web_app, "Веб‑приложение", "React, Microfrontends", "Единый интерфейс с модулями для разных функций")
+Container(api_gateway, "API Gateway", "Spring Cloud Gateway/Kong", "Единая точка входа, маршрутизация запросов, аутентификация, ограничение частоты запросов")
+Container(auth_service, "Auth Service", "Spring Boot, JWT", "Аутентификация пользователей и устройств, выдача токенов доступа")
+Container(user_service, "User Service", "Spring Boot", "Управление учётными записями пользователей, профилями, правами доступа, привязкой устройств")
+Container(sensor_service, "Sensor Service", "Spring Boot", "Приём данных с датчиков, отправка команд управления, сохранение телеметрии")
+Container(automation_service, "Automation Engine", "Spring Boot, Drools", "Обработка правил автоматизации, генерация команд на основе событий")
+Container(surveillance_service, "Surveillance Service", "Go, RTSP/HLS", "Управление камерами, запись и анализ видеопотока")
+ContainerDb(db_automation, "База данных автоматизации", "PostgreSQL", "Хранит сценарии автоматизации, правила, триггеры и историю выполнения")
+Container(event_bus, "Event Bus", "Kafka/RabbitMQ", "Асинхронный обмен сообщениями между компонентами")
+ContainerDb(db_auth, "База аутентификации", "PostgreSQL", "Хранит хэши паролей, активные токены, ключи аутентификации")
+ContainerDb(db_users, "База пользователей", "PostgreSQL", "Объединённое хранилище: данных пользователей (профили, настройки, права); информации об устройствах (сертификаты, права доступа, статус, метаданные)")
+ContainerDb(db_telemetry, "База телеметрии", "TimescaleDB", "Хранит временные ряды данных с датчиков")
+Container(file_storage, "Файловое хранилище", "MinIO", "Хранит видеофайлы с камер наблюдения")
+
+' Связи между компонентами
+Rel(user, web_app, "Использует веб‑интерфейс")
+
+Rel(web_app, api_gateway, "Отправляет HTTP‑запросы через API")
+
+Rel(api_gateway, auth_service, "Маршрутизирует запросы аутентификации")
+Rel(api_gateway, user_service, "Маршрутизирует запросы управления пользователями")
+Rel(api_gateway, sensor_service, "Маршрутизирует запросы к датчикам")
+Rel(api_gateway, automation_service, "Маршрутизирует запросы автоматизации")
+Rel(api_gateway, surveillance_service, "Маршрутизирует запросы к камерам")
+
+Rel(sensors, auth_service, "Проходит аутентификацию перед отправкой данных (сертификат/токен)")
+Rel(auth_service, sensors, "Предоставляет токен доступа после успешной аутентификации")
+Rel(sensors, sensor_service, "Передаёт данные и получает команды")
+
+Rel(cameras, auth_service, "Проходит аутентификацию перед передачей видеопотока (сертификат/токен)")
+Rel(auth_service, cameras, "Предоставляет токен доступа после успешной аутентификации")
+Rel(cameras, surveillance_service, "Передаёт видеопоток после авторизации")
+
+Rel(auth_service, db_auth, "Проверяет учётные данные, управляет токенами")
+Rel(user_service, db_users, "Читает и записывает данные пользователей и устройств, управляет профилями и правами")
+Rel(sensor_service, db_telemetry, "Сохраняет телеметрию датчиков")
+Rel(sensor_service, event_bus, "Публикует события от датчиков")
+
+Rel(automation_service, db_automation, "Читает сценарии автоматизации и правила")
+Rel(automation_service, event_bus, "Подписывается на события, генерирует команды автоматизации")
+
+Rel(surveillance_service, file_storage, "Сохраняет видеофайлы")
+Rel(surveillance_service, event_bus, "Публикует события (например, «обнаружено движение в зоне А»)")
+
+@enduml

@@ -1,0 +1,54 @@
+@startuml c4-Code-SensorService
+
+class Sensor {
+  +UUID id <<PK>>
+  +String name
+  +String type
+  +String status
+  +String location
+  +String manufacturer
+  +String model
+  +String firmwareVersion
+  +String macAddress <<UNIQUE>>
+  +String ipAddress
+  +Timestamp lastSeen
+  +Timestamp createdAt
+  +Timestamp updatedAt
+  +SensorStatus checkHealth()
+  +boolean updateFirmware(String version)
+}
+
+class SensorType {
+  +String type <<PK>>
+  +String description
+  +String measurementUnit
+  +BigDecimal minValue
+  +BigDecimal maxValue
+}
+
+class TelemetryData {
+  +UUID id <<PK>>
+  +UUID sensorId <<FK>>
+  +Timestamp timestamp
+  +BigDecimal value
+  +JSON rawData
+  +String quality
+}
+
+class SensorCommand {
+  +UUID id <<PK>>
+  +UUID sensorId <<FK>>
+  +String commandType
+  +JSON parameters
+  +String status
+  +Timestamp sentAt
+  +Timestamp executedAt
+  +String response
+  +CommandResult sendCommand()
+}
+
+Sensor "1" -- "1" SensorType : относится к типу
+Sensor "1" -- "0..*" TelemetryData : генерирует данные
+Sensor "1" -- "0..*" SensorCommand : получает команды
+
+@enduml

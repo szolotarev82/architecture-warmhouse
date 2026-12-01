@@ -1,0 +1,127 @@
+openapi: 3.1.0
+info:
+  title: Surveillance Service API
+  version: 1.0.0
+  description: API для работы с камерами видеонаблюдения и записями
+
+servers:
+  - url: https://surveillance.smarthome.example.com
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Camera:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        location:
+          type: string
+        status:
+          type: string
+          enum: [online, offline, recording]
+        streamUrl:
+          type: string
+          format: uri
+        resolution:
+          type: string
+    Recording:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        cameraId:
+          type: string
+          format: uuid
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        fileUrl:
+          type: string
+          format: uri
+
+paths:
+  /surveillance/cameras:
+    get:
+      summary: Получить список камер
+      operationId: getCameras
+      tags:
+        - Surveillance
+      responses:
+        '200':
+          description: Список камер
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Camera'
+    post:
+      summary: Добавить новую камеру
+      operationId: addCamera
+      tags:
+        - Surveillance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - location
+              properties:
+                name:
+                  type: string
+                location:
+                  type: string
+      responses:
+        '201':
+          description: Камера добавлена
+        '400':
+          description: Некорректные данные камеры
+  /surveillance/recordings:
+    get:
+      summary: Получить записи видеонаблюдения
+      operationId: getRecordings
+      tags:
+        - Surveillance
+      parameters:
+        - name: cameraId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Список записей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recording'
